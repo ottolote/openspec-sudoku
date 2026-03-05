@@ -2,6 +2,18 @@ import { fireEvent } from "@testing-library/dom";
 import { describe, expect, it } from "vitest";
 import { createSudokuApp } from "../src/app";
 
+const ANTI_KNIGHT_SOLVED_VALUES = [
+  1, 2, 3, 4, 5, 6, 7, 8, 9,
+  4, 5, 6, 7, 8, 9, 1, 2, 3,
+  7, 8, 9, 1, 2, 3, 4, 5, 6,
+  2, 3, 4, 5, 6, 7, 8, 9, 1,
+  5, 6, 7, 8, 9, 1, 2, 3, 4,
+  8, 9, 1, 2, 3, 4, 5, 6, 7,
+  3, 4, 5, 6, 7, 8, 9, 1, 2,
+  6, 7, 8, 9, 1, 2, 3, 4, 5,
+  9, 1, 2, 3, 4, 5, 6, 7, 8
+];
+
 function setupApp() {
   document.body.innerHTML = "<div id='app'></div>";
   const root = document.querySelector<HTMLElement>("#app");
@@ -74,15 +86,33 @@ describe("sudoku app integration", () => {
       throw new Error("expected at least one editable cell");
     }
 
-    const almostSolved: Array<number | null> = [...snapshot.puzzle.solution];
+    const almostSolved: Array<number | null> = [...ANTI_KNIGHT_SOLVED_VALUES];
     almostSolved[editableIndex] = null;
     app.controller.applyBoardForTesting(almostSolved);
     app.controller.selectCell(editableIndex);
     app.render();
 
-    fireEvent.keyDown(window, { key: String(snapshot.puzzle.solution[editableIndex]) });
+    fireEvent.keyDown(window, { key: String(ANTI_KNIGHT_SOLVED_VALUES[editableIndex]) });
 
     const status = root.querySelector(".status");
     expect(status?.textContent).toContain("solved");
+  });
+
+  it("shows conflict feedback for anti-knight conflicts", () => {
+    const { root, app } = setupApp();
+    const board: Array<number | null> = Array(81).fill(null);
+    board[31] = 5;
+    board[42] = 5;
+
+    app.controller.applyBoardForTesting(board);
+    app.render();
+
+    const first = root.querySelector<HTMLElement>("[data-index='31']");
+    const second = root.querySelector<HTMLElement>("[data-index='42']");
+    const status = root.querySelector(".status");
+
+    expect(first?.classList.contains("conflict")).toBe(true);
+    expect(second?.classList.contains("conflict")).toBe(true);
+    expect(status?.textContent).toContain("conflicts");
   });
 });

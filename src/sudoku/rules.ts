@@ -1,6 +1,20 @@
 import type { Board } from "./types";
 
 const SIZE = 9;
+const KNIGHT_DELTAS: ReadonlyArray<readonly [number, number]> = [
+  [1, 2],
+  [2, 1],
+  [2, -1],
+  [1, -2]
+];
+
+function toIndex(row: number, col: number): number {
+  return row * SIZE + col;
+}
+
+function isWithinBounds(row: number, col: number): boolean {
+  return row >= 0 && row < SIZE && col >= 0 && col < SIZE;
+}
 
 function collectGroupConflicts(indices: number[], board: Board, conflictSet: Set<number>): void {
   const valueToIndices = new Map<number, number[]>();
@@ -54,6 +68,30 @@ export function getConflictingIndices(board: Board): Set<number> {
         }
       }
       collectGroupConflicts(boxIndices, board, conflicts);
+    }
+  }
+
+  for (let row = 0; row < SIZE; row += 1) {
+    for (let col = 0; col < SIZE; col += 1) {
+      const sourceIndex = toIndex(row, col);
+      const sourceValue = board[sourceIndex];
+      if (sourceValue === null) {
+        continue;
+      }
+
+      for (const [deltaRow, deltaCol] of KNIGHT_DELTAS) {
+        const targetRow = row + deltaRow;
+        const targetCol = col + deltaCol;
+        if (!isWithinBounds(targetRow, targetCol)) {
+          continue;
+        }
+
+        const targetIndex = toIndex(targetRow, targetCol);
+        if (board[targetIndex] === sourceValue) {
+          conflicts.add(sourceIndex);
+          conflicts.add(targetIndex);
+        }
+      }
     }
   }
 
